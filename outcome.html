@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Outcomes</title>
+    <link rel="stylesheet" href="assets/styles/style.css">
+    <style>
+        input[type="checkbox"] {
+            transform: scale(1.2);
+        }
+
+        .highlighted {
+            background-color: #008000;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.42.5/dist/umd/supabase.min.js"></script>
+    <script src="assets/scripts/functions.js"></script>
+    <script src="assets/scripts/outcome.js" defer></script>
+</head>
+
+<body>
+
+    <div class="bg-effect">
+        <div class="bubble-1"></div>
+        <div class="bubble-2"></div>
+    </div>
+
+    <div class="navbar">
+        <div class="logo">
+            <img src="assets/images/logo.jpg" alt="">
+        </div>
+        <div class="nav-links">
+            <a href="index.html">
+                <div class="item">Leaderboard</div>
+            </a>
+            <a href="matches.html">
+                <div class="item">Matches</div>
+            </a>
+            <a href="rounds.html">
+                <div class="item">Rounds</div>
+            </a>
+            <!-- <div class="item">Tournaments</div> -->
+        </div>
+    </div>
+    
+    <div class="top-wrapper">
+        <datalist id="tournament-list"></datalist>
+        <datalist id="player-list"></datalist>
+
+        <div class="row">
+            <div class="item" style="flex: 1;">
+                <span class="floating">Tournament Name</span>
+                <input type="text" id="tournamentInput" list="tournament-list" placeholder="NULL">
+            </div>
+            <div class="item">
+                <label class="checkbox-btn" for="isNewTournament">
+                    <input type="checkbox" id="isNewTournament">
+                    <span>New Tournament</span>
+                </label>
+            </div>
+
+            <div class="item">
+                <span class="floating">Round Number</span>
+                <input type="number" id="roundId" style="width: 8rem;" placeholder="NULL">
+            </div>
+            <div class="item">
+                <span class="floating">Total Players</span>
+                <input type="number" id="totalPlayers" style="width: 8rem;" min="1" placeholder="0">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="item">
+                <span class="floating">Time Format</span>
+                <input type="text" id="timeFormat" placeholder="10 + 0" value="10 + 0">
+            </div>
+
+            <div class="item">
+                <span class="floating">Format</span>
+                <select id="matchFormat" style="width: 10rem;">
+                    <option value="Standard" selected>Standard</option>
+                    <option value="Chess960">Chess960</option>
+                </select>
+            </div>
+
+            <div class="item">
+                <span class="floating">Match Type</span>
+                <select id="matchType" style="width: 10rem;">
+                    <option value="Rapid">Rapid</option>
+                    <option value="Blitz">Blitz</option>
+                    <option value="Classical">Classical</option>
+                </select>
+            </div>
+
+            <button class="generate-btn" onclick="generateCustomTable()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-magic"
+                    viewBox="0 0 16 16">
+                    <path
+                        d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707zM7.293 4A.5.5 0 1 0 8 3.293L6.707 2A.5.5 0 0 0 6 2.707zm-.621 2.5a.5.5 0 1 0 0-1H4.843a.5.5 0 1 0 0 1zm8.485 0a.5.5 0 1 0 0-1h-1.829a.5.5 0 0 0 0 1zM13.293 10A.5.5 0 1 0 14 9.293L12.707 8a.5.5 0 1 0-.707.707zM9.5 11.157a.5.5 0 0 0 1 0V9.328a.5.5 0 0 0-1 0zm1.854-5.097a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L8.646 5.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0l1.293-1.293Zm-3 3a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L.646 13.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0z" />
+                </svg>
+                <span>Generate Table</span>
+            </button>
+        </div>
+    </div>
+
+
+    <div id="outcome-table" class="table">
+        <div class="table-header">
+            <div class="row">
+                <div class="cell">#</div>
+                <div class="cell">White Pieces</div>
+                <div class="cell">Outcome</div>
+                <div class="cell">Black Pieces</div>
+                <div class="cell">Rated</div>
+            </div>
+        </div>
+        <div class="table-body" id="tableBody"></div>
+    </div>
+
+    <div class="bottom-wrapper">
+        <button class="logout-btn" onclick="util.logout()">Logout</button>
+        <button class="submit-btn" onclick="saveResults()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-send"
+                viewBox="0 0 16 16">
+                <path
+                    d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576zm6.787-8.201L1.591 6.602l4.339 2.76z" />
+            </svg>
+            <span>Submit Results</span>
+        </button>
+    </div>
+</body>
+
+</html>

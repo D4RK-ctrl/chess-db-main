@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rounds</title>
+    <link rel="stylesheet" href="assets/styles/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.42.5/dist/umd/supabase.min.js"></script>
+    <script src="assets/scripts/functions.js" defer></script>
+    <script src="assets/scripts/rounds.js" defer></script>
+</head>
+<body>
+    <div class="bg-effect-2">
+        <svg xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" id="v-5" width="4683.3275146484375" height="2912.714111328125" x="0" y="0"><defs id="v-4"><pattern id="pattern_view2_0" patternUnits="userSpaceOnUse" width="24" height="24" x="12" y="12"><rect id="v-6" width="1" height="1" fill="#AAAAAA"></rect></pattern></defs><rect id="v-8" width="100%" height="100%" fill="url(#pattern_view2_0)"></rect></svg>
+    </div>
+
+    <div class="navbar">
+        <div class="logo">
+            <img src="assets/images/logo.jpg" alt="">
+        </div>
+        <div class="nav-links">
+            <a href="index.html">
+                <div class="item">Leaderboard</div>
+            </a>
+            <a href="matches.html">
+                <div class="item">Matches</div>
+            </a>
+            <a href="rounds.html">
+                <div class="item">Rounds</div>
+            </a>
+            <!-- <div class="item">Tournaments</div> -->
+        </div>
+    </div>
+
+    <div class="top-wrapper">
+        <div class="header">
+            <span>Rounds</span>
+        </div>
+        <div class="row">
+            <div class="item">
+                <span class="floating">Tournament</span>
+                <select name="round" id="tournamentSelect" style="width: 30rem;">
+                    <!-- <option value="1">T1</option>
+                    <option value="2">T2</option> -->
+                </select>
+            </div>
+            <div class="item">
+                <span class="floating">Round</span>
+                <select name="round" id="roundSelect" style="width: 10rem;">
+                    <!-- <option value="1">Round 1</option>
+                    <option value="2">Round 2</option> -->
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="round-info-wrapper"></div>
+</body>
+</html>

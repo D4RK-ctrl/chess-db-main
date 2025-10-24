@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Chess960 — Cburnett SVG pieces</title>
+<style>
+  :root{
+    --board-bg: #2f2f2f;
+    --light: #f2f3de; /* cream */
+    --dark:  #6a8a4f; /* moss green */
+    --square-size: 64px; /* change to scale board */
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:#f6f6f6;
+    margin:20px;
+    display:flex;
+    gap:20px;
+    align-items:flex-start;
+    color:#111;
+  }
+
+  .panel{ width:340px }
+  h2{ margin:0 0 8px; font-size:18px }
+  button {
+    padding:10px 12px; border-radius:8px; border:1px solid #cfcfcf;
+    background:#fff; cursor:pointer; font-weight:600;
+  }
+  .muted { color:#666; font-size:13px }
+
+  .board-frame{
+    background:var(--board-bg);
+    padding:10px;
+    border-radius:8px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+    display:inline-block;
+  }
+
+  /* 10x10 grid (left rank + 8 files + right rank) */
+  .board-grid{
+    display:grid;
+    grid-template-columns: 30px repeat(8, var(--square-size)) 30px;
+    grid-template-rows: 30px repeat(8, var(--square-size)) 30px;
+    gap:0;
+    border-radius:6px;
+  }
+
+  .coord{
+    display:flex; align-items:center; justify-content:center;
+    color:#dfecc6; font-weight:700; font-size:13px;
+  }
+
+  /* squares */
+  .square{
+    width:var(--square-size);
+    height:var(--square-size);
+    display:flex; align-items:center; justify-content:center;
+    position:relative; overflow:visible;
+  }
+  .square.light{ background: var(--light); }
+  .square.dark { background: var(--dark); color:#fff; }
+
+  .square::after{
+    content:''; position:absolute; inset:0; border-radius:3px; pointer-events:none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -6px 16px rgba(0,0,0,0.06);
+  }
+
+  /* piece <img> hidden by default. Only shown when it has a src attribute */
+  .piece {
+    display: none;
+    width: calc(var(--square-size) * 0.86);
+    height: auto;
+    -webkit-user-drag: none;
+    user-select: none;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.22));
+    image-rendering: optimizeQuality;
+  }
+  /* show <img> only when it has a src attribute */
+  .piece[src] { display: block; }
+
+  /* wrapper used if you prefer background-image approach later */
+  .piece-wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+
+  .small-file {
+    position:absolute; left:6px; bottom:4px; font-size:11px; font-weight:700;
+    color: rgba(0,0,0,0.18);
+    pointer-events:none;
+  }
+  .square.dark .small-file { color: rgba(255,255,255,0.12); }
+
+  .notation {
+    margin-top:12px; background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;
+    font-family: monospace; white-space: pre-wrap;
+  }
+
+  footer.attribution {
+    margin-top:10px; font-size:12px; color:#555;
+    background:#fff; padding:10px; border-radius:8px; border:1px dashed #eee;
+  }
+
+  @media (max-width:900px){
+    :root{ --square-size:48px; }
+    body{ padding:12px; flex-direction:column; align-items:center; gap:12px; }
+    .panel{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="panel">
+    <h2>Chess960 Generator</h2>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="genBtn">Generate Position</button>
+      <button id="copyBtn">Copy Backranks</button>
+    </div>
+    <div class="notation" id="notation" style="margin-top:12px">Press "Generate Position"</div>
+
+    <!-- <div class="muted" style="margin-top:12px">Only white & black backranks are shown after generation.</div> -->
+  </div>
+
+  <div class="board-frame" aria-label="Chess board">
+    <div class="board-grid" id="boardGrid"></div>
+  </div>
+
+<script>
+(() => {
+  // Use Wikimedia "Special:FilePath" to reference the canonical transparent SVGs for Cburnett set
+  const SVG_BASE = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+
+  const whiteFiles = {
+    K: 'Chess_klt45.svg',
+    Q: 'Chess_qlt45.svg',
+    R: 'Chess_rlt45.svg',
+    B: 'Chess_blt45.svg',
+    N: 'Chess_nlt45.svg',
+    P: 'Chess_plt45.svg'
+  };
+  const blackFiles = {
+    K: 'Chess_kdt45.svg',
+    Q: 'Chess_qdt45.svg',
+    R: 'Chess_rdt45.svg',
+    B: 'Chess_bdt45.svg',
+    N: 'Chess_ndt45.svg',
+    P: 'Chess_pdt45.svg'
+  };
+
+  const files = ['a','b','c','d','e','f','g','h'];
+  const ranks = ['8','7','6','5','4','3','2','1']; // top->bottom for rendering
+
+  const boardGrid = document.getElementById('boardGrid');
+  const notationDiv = document.getElementById('notation');
+
+  // helpers to create grid
+  function makeCoordCell(text='') {
+    const d = document.createElement('div'); d.className = 'coord'; d.textContent = text; return d;
+  }
+  function makeFileTop(letter){ const d = document.createElement('div'); d.className='coord'; d.textContent = letter; return d; }
+  function makeFileBottom(letter){ const d = document.createElement('div'); d.className='coord'; d.textContent = letter; return d; }
+  function makeRankCell(number){ const d = document.createElement('div'); d.className='coord'; d.textContent = number; return d; }
+
+  // create a square cell
+  // fIndex = 0..7 left->right ; rIndexFromBottom = 0..7 bottom->top
+  function makeSquareCell(file, rank, fIndex, rIndexFromBottom) {
+    const sq = document.createElement('div');
+    sq.className = 'square ' + ( ((fIndex + rIndexFromBottom) % 2 === 0) ? 'dark' : 'light' );
+    sq.dataset.square = file + rank;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'piece-wrap';
+    const img = document.createElement('img');
+    img.className = 'piece';
+    // no src initially => hidden by CSS; setting src shows the piece
+    wrap.appendChild(img);
+    sq.appendChild(wrap);
+
+    const small = document.createElement('div');
+    small.className = 'small-file';
+    // show small file letter only on rank 1 (rIndexFromBottom===0)
+    small.textContent = (rIndexFromBottom === 0) ? file : '';
+    sq.appendChild(small);
+
+    return sq;
+  }
+
+  // build the 10x10 grid
+  function buildGrid() {
+    boardGrid.innerHTML = '';
+    // top row
+    boardGrid.appendChild(makeCoordCell('')); // corner
+    files.forEach(f => boardGrid.appendChild(makeFileTop(f)));
+    boardGrid.appendChild(makeCoordCell('')); // corner
+
+    // 8 ranks
+    for (let r = 0; r < 8; r++) {
+      const rank = ranks[r];
+      boardGrid.appendChild(makeRankCell(rank)); // left rank
+      for (let f = 0; f < 8; f++) {
+        const file = files[f];
+        const sq = makeSquareCell(file, rank, f, 7 - r); // rIndexFromBottom = 7 - r
+        boardGrid.appendChild(sq);
+      }
+      boardGrid.appendChild(makeRankCell(rank)); // right rank
+    }
+
+    // bottom row
+    boardGrid.appendChild(makeCoordCell(''));
+    files.forEach(f => boardGrid.appendChild(makeFileBottom(f)));
+    boardGrid.appendChild(makeCoordCell(''));
+  }
+  buildGrid();
+
+  // remove any images on board (avoid empty src)
+  function clearBoard() {
+    document.querySelectorAll('.square .piece').forEach(img => {
+      img.removeAttribute('src');  // removing src avoids broken-image icons
+      img.alt = '';
+    });
+  }
+
+  // place single piece token: 'Ke1' or pawn 'a2'
+  function placeToken(color, token) {
+    token = token.trim();
+    if (!token) return;
+    const pieceMatch = token.match(/^([KQRBN])([a-h][1-8])$/i);
+    const pawnMatch = token.match(/^([a-h][1-8])$/i);
+    if (pieceMatch) {
+      const piece = pieceMatch[1].toUpperCase();
+      const square = pieceMatch[2];
+      placeOnSquare(square, piece, color);
+    } else if (pawnMatch) {
+      const square = pawnMatch[1];
+      placeOnSquare(square, 'P', color);
+    } else {
+      console.warn('Unknown token', token);
+    }
+  }
+
+  // set src to show piece on that square
+  function placeOnSquare(square, pieceLetter, color) {
+    const el = document.querySelector('.square[data-square="'+square+'"]');
+    if (!el) return;
+    const img = el.querySelector('.piece');
+    const src = SVG_BASE + ((color === 'W') ? whiteFiles[pieceLetter] : blackFiles[pieceLetter]);
+    img.setAttribute('src', src);
+    img.alt = (color === 'W' ? 'White ' : 'Black ') + pieceLetter + ' on ' + square;
+  }
+
+  // place arrays (W and B)
+  function placePiecesOnBoard(given) {
+    clearBoard();
+    if (!given) return;
+    if (given.W && Array.isArray(given.W)) given.W.forEach(t => placeToken('W', t));
+    if (given.B && Array.isArray(given.B)) given.B.forEach(t => placeToken('B', t));
+  }
+
+  // Chess960 generator
+  function generateChess960() {
+    const placement = new Array(8).fill(null);
+    const darkIdx = [0,2,4,6];
+    const lightIdx = [1,3,5,7];
+
+    // bishops on opposite colors
+    const b1 = darkIdx.splice(Math.floor(Math.random()*darkIdx.length),1)[0];
+    const b2 = lightIdx.splice(Math.floor(Math.random()*lightIdx.length),1)[0];
+    placement[b1] = 'B';
+    placement[b2] = 'B';
+
+    // queen
+    let empties = placement.map((v,i)=> v ? null : i).filter(x=>x!==null);
+    const q = empties[Math.floor(Math.random()*empties.length)];
+    placement[q] = 'Q';
+
+    // knights
+    empties = placement.map((v,i)=> v ? null : i).filter(x=>x!==null);
+    const n1 = empties.splice(Math.floor(Math.random()*empties.length),1)[0];
+    const n2 = empties.splice(Math.floor(Math.random()*empties.length),1)[0];
+    placement[n1] = 'N';
+    placement[n2] = 'N';
+
+    // remaining three => R K R (king between rooks)
+    empties = placement.map((v,i)=> v ? null : i).filter(x=>x!==null).sort((a,b)=>a-b);
+    placement[empties[0]] = 'R';
+    placement[empties[1]] = 'K';
+    placement[empties[2]] = 'R';
+
+    const whiteBack = placement.map((p,i)=> p + files[i] + '1');
+    const blackBack = placement.map((p,i)=> p + files[i] + '8');
+
+    return { placement, white: whiteBack, black: blackBack };
+  }
+
+  // render generator (place pieces including pawns) and show only backranks
+  function renderGenerator(gen) {
+    const given = { W: [], B: [] };
+    gen.white.forEach(tok => given.W.push(tok));
+    // white pawns
+    for (let i=0;i<8;i++) given.W.push(files[i] + '2');
+    gen.black.forEach(tok => given.B.push(tok));
+    for (let i=0;i<8;i++) given.B.push(files[i] + '7');
+    placePiecesOnBoard(given);
+    notationDiv.textContent = 'White backrank: ' + gen.white.join(', ') + '\n'+ 'Black backrank: ' + gen.black.join(', ');
+  }
+
+  // expose for external use
+  window.generateChess960 = generateChess960;
+  window.placePiecesOnBoard = placePiecesOnBoard;
+
+  // UI bindings
+  const genBtn = document.getElementById('genBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  let lastGen = null;
+
+  genBtn.addEventListener('click', () => {
+    lastGen = generateChess960();
+    renderGenerator(lastGen);
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    if (!lastGen) return;
+    const text = 'White backrank: ' + lastGen.white.join(', ') + '\\nBlack backrank: ' + lastGen.black.join(', ');
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(()=> copyBtn.textContent = 'Copy Backranks', 900);
+    } catch(e) {
+      alert('Copy failed');
+    }
+  });
+
+  // optional: generate a position on load
+  // lastGen = generateChess960(); renderGenerator(lastGen);
+
+})();
+</script>
+
+</body>
+</html>
